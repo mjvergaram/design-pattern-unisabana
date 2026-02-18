@@ -1,0 +1,68 @@
+@startuml
+title Chat grupal (Patrón Mediator) - Diagrama de clases
+
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+
+package "mediator" as mediator {
+
+  interface ChatMediator {
+    +registrar(usuario: Usuario): void
+    +remover(nombreUsuario: String): void
+    +enviarBroadcast(mensaje: Mensaje): void
+    +enviarDirecto(destinatario: String, mensaje: Mensaje): void
+  }
+
+  class ChatSala {
+    -usuarios: Map<String, Usuario>
+    +registrar(usuario: Usuario): void
+    +remover(nombreUsuario: String): void
+    +enviarBroadcast(mensaje: Mensaje): void
+    +enviarDirecto(destinatario: String, mensaje: Mensaje): void
+  }
+}
+
+package "model" as model {
+
+  class Usuario {
+    -nombre: String
+    -mediator: ChatMediator
+    +Usuario(nombre: String, mediator: ChatMediator)
+    +nombre(): String
+    +enviarBroadcast(contenido: String): void
+    +enviarDirecto(destinatario: String, contenido: String): void
+    +recibir(mensaje: Mensaje): void
+  }
+
+  class Mensaje <<final>> {
+    -emisor: String
+    -contenido: String
+    -timestamp: Instant
+    +Mensaje(emisor: String, contenido: String)
+    +emisor(): String
+    +contenido(): String
+    +timestamp(): Instant
+  }
+}
+
+class Main {
+  +main(args: String[]): void
+}
+
+' Relaciones principales del patrón Mediator
+model.Usuario --> mediator.ChatMediator : usa
+mediator.ChatSala ..|> mediator.ChatMediator : implementa
+
+' El mediador registra/contiene participantes
+mediator.ChatSala o-- "0..*" model.Usuario : registra
+
+' Mensajería
+model.Usuario --> model.Mensaje : crea al enviar
+mediator.ChatSala --> model.Mensaje : enruta
+model.Usuario ..> model.Mensaje : recibe
+
+' Bootstrap (composición)
+Main ..> mediator.ChatSala : instancia
+Main ..> model.Usuario : instancia / registra
+
+@enduml
